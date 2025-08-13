@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Fitness App</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding-top: 60px; /* Space for fixed nav */
+        }
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 1rem 0;
+            z-index: 1000;
+        }
+        nav button {
+            background: none;
+            border: none;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #007bff;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        nav button:hover, nav button.active {
+            background-color: #e9ecef;
+        }
+        .content-section {
+            display: none;
+            padding: 1rem;
+        }
+        .content-section.active {
+            display: block;
+        }
+        /* Profile Styles */
+        .profile-container {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+            margin: 1rem auto;
+        }
+        /* Workout Styles */
+        .workout-container {
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            margin: 1rem auto;
+        }
+        /* Dashboard Styles */
+        .dashboard-container {
+            max-width: 800px;
+            margin: 1rem auto;
+            padding: 1rem;
+        }
+        h1 {
+            font-size: 2rem;
+            color: #333;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .summary-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 2rem;
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .stat { text-align: center; }
+        .stat h2 { margin: 0 0 0.5rem 0; font-size: 1.2rem; color: #555; }
+        .stat p { margin: 0; font-size: 1.5rem; font-weight: bold; color: #007bff; }
+        .chart-container {
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <button id="navProfile" class="active">Profile</button>
+        <button id="navWorkout">Workout</button>
+        <button id="navDashboard">Dashboard</button>
+    </nav>
+
+    <section id="profile" class="content-section active">
+        <div class="profile-container">
+            <h1>My Fitness Profile</h1>
+            <div class="input-group">
+                <label for="name">Name</label>
+                <input type="text" id="name">
+            </div>
+            <div class="input-group">
+                <label for="height">Height (cm)</label>
+                <input type="number" id="height">
+            </div>
+            <div class="input-group">
+                <label for="weight">Current Weight (kg)</label>
+                <input type="number" id="weight">
+            </div>
+            <button id="saveButton">Save Profile</button>
+            <p id="bmiResult"></p>
+        </div>
+    </section>
+
+    <section id="workout" class="content-section">
+        <div class="workout-container">
+            <h1>Workout Log</h1>
+            <form id="logForm" class="log-form">
+                <div class="input-group">
+                    <label for="exerciseName">Exercise Name</label>
+                    <input type="text" id="exerciseName" required>
+                </div>
+                <div class="input-group">
+                    <label for="logWeight">Weight (kg)</label>
+                    <input type="number" id="logWeight" required>
+                </div>
+                <div class="input-group">
+                    <label for="sets">Sets</label>
+                    <input type="number" id="sets" required>
+                </div>
+                <div class="input-group">
+                    <label for="reps">Reps</label>
+                    <input type="number" id="reps" required>
+                </div>
+                <button type="submit" id="addExerciseBtn" class="btn">Add Exercise</button>
+            </form>
+            <ul id="exerciseList"></ul>
+            <button id="finishWorkoutBtn" class="btn">Finish Workout</button>
+            <p id="message"></p>
+        </div>
+    </section>
+
+    <section id="dashboard" class="content-section">
+        <div class="dashboard-container">
+            <h1>Progress Dashboard</h1>
+            <div class="summary-stats">
+                <div class="stat">
+                    <h2>Total Workouts</h2>
+                    <p id="totalWorkouts">0</p>
+                </div>
+                <div class="stat">
+                    <h2>Current Weight</h2>
+                    <p id="currentWeight">N/A</p>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="weightChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="exerciseChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sections = document.querySelectorAll('.content-section');
+            const navButtons = document.querySelectorAll('nav button');
+
+            function showSection(id) {
+                sections.forEach(section => {
+                    section.classList.toggle('active', section.id === id);
+                });
+                navButtons.forEach(button => {
+                    button.classList.toggle('active', button.id === `nav${id.charAt(0).toUpperCase() + id.slice(1)}`);
+                });
+            }
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetId = button.id.replace('nav', '').toLowerCase();
+                    showSection(targetId);
+                    if (targetId === 'dashboard') {
+                        loadDashboardData();
+                    }
+                });
+            });
+
+            // --- Constants ---
+            const WEIGHT_HISTORY_KEY = 'weightHistory';
+            const WORKOUT_STORAGE_KEY = 'currentWorkout';
+            const EXERCISE_TO_TRACK = 'Barbell Bench Press';
+
+            // --- Profile Page Logic ---
+            const saveButton = document.getElementById('saveButton');
+            if(saveButton) {
+                saveButton.addEventListener('click', function() {
+                    const heightInput = document.getElementById('height');
+                    const weightInput = document.getElementById('weight');
+                    const resultP = document.getElementById('bmiResult');
+
+                    const height = parseFloat(heightInput.value);
+                    const weight = parseFloat(weightInput.value);
+
+                    if (!height || !weight || height <= 0 || weight <= 0) {
+                        resultP.textContent = 'Please enter valid height and weight.';
+                        return;
+                    }
+
+                    const heightInMeters = height / 100;
+                    const bmi = weight / (heightInMeters * heightInMeters);
+                    resultP.textContent = `Your BMI is ${bmi.toFixed(2)}`;
+
+                    const weightHistory = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+                    const today = new Date().toISOString().split('T')[0];
+                    
+                    const lastEntry = weightHistory.length > 0 ? weightHistory[weightHistory.length - 1] : null;
+                    if (lastEntry && lastEntry.date === today) {
+                        lastEntry.weight = weight;
+                    } else {
+                        weightHistory.push({ date: today, weight: weight });
+                    }
+                    localStorage.setItem(WEIGHT_HISTORY_KEY, JSON.stringify(weightHistory));
+                });
+            }
+
+            const weightHistory = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+            if (weightHistory.length > 0) {
+                const lastEntry = weightHistory[weightHistory.length - 1];
+                const weightInput = document.getElementById('weight');
+                if(weightInput) weightInput.value = lastEntry.weight;
+            }
+
+            // --- Workout Page Logic ---
+            const logForm = document.getElementById('logForm');
+            const exerciseList = document.getElementById('exerciseList');
+            const finishWorkoutBtn = document.getElementById('finishWorkoutBtn');
+            const messageP = document.getElementById('message');
+
+            const renderExercises = () => {
+                if(!exerciseList) return;
+                const workouts = JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY)) || [];
+                exerciseList.innerHTML = '';
+                workouts.forEach(ex => {
+                    const li = document.createElement('li');
+                    li.textContent = `${ex.name} - ${ex.weight}kg, ${ex.sets} sets of ${ex.reps} reps`;
+                    exerciseList.appendChild(li);
+                });
+            };
+
+            if(logForm) {
+                logForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const exerciseName = document.getElementById('exerciseName').value;
+                    const weight = document.getElementById('logWeight').value;
+                    const sets = document.getElementById('sets').value;
+                    const reps = document.getElementById('reps').value;
+
+                    if (!exerciseName || !weight || !sets || !reps) {
+                        alert('Please fill out all fields.');
+                        return;
+                    }
+
+                    const newExercise = { name: exerciseName, weight, sets, reps };
+                    const workouts = JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY)) || [];
+                    workouts.push(newExercise);
+                    localStorage.setItem(WORKOUT_STORAGE_KEY, JSON.stringify(workouts));
+
+                    renderExercises();
+                    logForm.reset();
+                    if(messageP) messageP.textContent = '';
+                });
+            }
+
+            if(finishWorkoutBtn) {
+                finishWorkoutBtn.addEventListener('click', () => {
+                    localStorage.removeItem(WORKOUT_STORAGE_KEY);
+                    if(exerciseList) exerciseList.innerHTML = '';
+                    if(messageP) messageP.textContent = 'Workout Finished! Well done.';
+                });
+            }
+            
+            renderExercises();
+
+            // --- Dashboard Page Logic ---
+            let weightChartInstance, exerciseChartInstance;
+
+            function loadDashboardData() {
+                const workouts = JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY)) || [];
+                const weightHistory = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+
+                const totalWorkoutsEl = document.getElementById('totalWorkouts');
+                if(totalWorkoutsEl) totalWorkoutsEl.textContent = workouts.length;
+                
+                const currentWeightEl = document.getElementById('currentWeight');
+                if(currentWeightEl) {
+                    if (weightHistory.length > 0) {
+                        const lastWeight = weightHistory[weightHistory.length - 1].weight;
+                        currentWeightEl.textContent = `${lastWeight} kg`;
+                    } else {
+                        currentWeightEl.textContent = 'N/A';
+                    }
+                }
+
+                const weightCtx = document.getElementById('weightChart')?.getContext('2d');
+                if (weightChartInstance) weightChartInstance.destroy();
+                if (weightCtx && weightHistory.length > 0) {
+                    weightChartInstance = new Chart(weightCtx, {
+                        type: 'line',
+                        data: {
+                            labels: weightHistory.map(entry => entry.date),
+                            datasets: [{
+                                label: 'Weight (kg)',
+                                data: weightHistory.map(entry => entry.weight),
+                                borderColor: '#007bff',
+                                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                                fill: true,
+                                tension: 0.1
+                            }]
+                        },
+                        options: { responsive: true, plugins: { title: { display: true, text: 'Weight Change Over Time' } } }
+                    });
+                }
+
+                const exerciseData = workouts.filter(ex => ex.name.toLowerCase() === EXERCISE_TO_TRACK.toLowerCase());
+                const exerciseCtx = document.getElementById('exerciseChart')?.getContext('2d');
+                if (exerciseChartInstance) exerciseChartInstance.destroy();
+                if (exerciseCtx && exerciseData.length > 0) {
+                    exerciseChartInstance = new Chart(exerciseCtx, {
+                        type: 'line',
+                        data: {
+                            labels: exerciseData.map((_, index) => `Workout ${index + 1}`),
+                            datasets: [{
+                                label: `${EXERCISE_TO_TRACK} - Weight Lifted (kg)`,
+                                data: exerciseData.map(ex => ex.weight),
+                                borderColor: '#28a745',
+                                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                                fill: true,
+                                tension: 0.1
+                            }]
+                        },
+                        options: { responsive: true, plugins: { title: { display: true, text: `Progress for ${EXERCISE_TO_TRACK}` } } }
+                    });
+                }
+            }
+            
+            // Initial load
+            showSection('profile');
+        });
+    </script>
+
+</body>
+</html>

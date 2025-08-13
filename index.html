@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Fitness Profile</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .profile-container {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: #333;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #555;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #bmiResult {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-size: 1.1rem;
+            color: #333;
+            font-weight: bold;
+        }
+        @media (max-width: 480px) {
+            .profile-container {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="profile-container">
+        <h1>My Fitness Profile</h1>
+        <div class="input-group">
+            <label for="name">Name</label>
+            <input type="text" id="name">
+        </div>
+        <div class="input-group">
+            <label for="height">Height (cm)</label>
+            <input type="number" id="height">
+        </div>
+        <div class="input-group">
+            <label for="weight">Current Weight (kg)</label>
+            <input type="number" id="weight">
+        </div>
+        <button id="saveButton">Save Profile</button>
+        <p id="bmiResult"></p>
+    </div>
+
+    <script>
+        const WEIGHT_HISTORY_KEY = 'weightHistory';
+
+        document.getElementById('saveButton').addEventListener('click', function() {
+            const heightInput = document.getElementById('height');
+            const weightInput = document.getElementById('weight');
+            const resultP = document.getElementById('bmiResult');
+
+            const height = parseFloat(heightInput.value);
+            const weight = parseFloat(weightInput.value);
+
+            if (!height || !weight || height <= 0 || weight <= 0) {
+                resultP.textContent = 'Please enter valid height and weight.';
+                return;
+            }
+
+            const heightInMeters = height / 100;
+            const bmi = weight / (heightInMeters * heightInMeters);
+
+            resultP.textContent = `Your BMI is ${bmi.toFixed(2)}`;
+
+            // Save weight to history
+            const weightHistory = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+            const today = new Date().toISOString().split('T')[0]; // Get date in YYYY-MM-DD format
+            
+            // Add new entry, but check if last entry is for the same day
+            const lastEntry = weightHistory.length > 0 ? weightHistory[weightHistory.length - 1] : null;
+            if (lastEntry && lastEntry.date === today) {
+                // Update today's entry
+                lastEntry.weight = weight;
+            } else {
+                // Add a new entry
+                weightHistory.push({ date: today, weight: weight });
+            }
+
+            localStorage.setItem(WEIGHT_HISTORY_KEY, JSON.stringify(weightHistory));
+        });
+
+        // Load latest profile data on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const weightHistory = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+            if (weightHistory.length > 0) {
+                const lastEntry = weightHistory[weightHistory.length - 1];
+                document.getElementById('weight').value = lastEntry.weight;
+            }
+        });
+    </script>
+
+</body>
+</html>

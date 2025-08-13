@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness App</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007bff"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+        }
+        .navbar {
+            background-color: #ffffff;
+            padding: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid #007bff;
+            background-color: #ffffff;
+            color: #007bff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .nav-btn.active, .nav-btn:hover {
+            background-color: #007bff;
+            color: #ffffff;
+        }
+        .content-section {
+            display: none;
+            padding: 1rem;
+        }
+        .content-section.active {
+            display: block;
+        }
+        /* General container styles from other files */
+        .container, .profile-container {
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            margin: 1rem auto;
+        }
+        h1, h2 {
+            text-align: center;
+        }
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; }
+        .input-group input { width: 100%; padding: 0.75rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { cursor: pointer; }
+        .btn { width: 100%; padding: 0.75rem; border: none; border-radius: 4px; font-size: 1rem; }
+        #exerciseList { list-style-type: none; padding: 0; }
+        #exerciseList li { background-color: #f8f9fa; padding: 1rem; border-radius: 4px; margin-bottom: 0.5rem; border-left: 5px solid #007bff; }
+        .summary-stats { display: flex; justify-content: space-around; margin-bottom: 2rem; }
+        .chart-container { margin-bottom: 2rem; }
+        #progress-summary h3 {
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+        #progress-summary p {
+            font-size: 1.1rem;
+            color: #555;
+        }
+        #photo-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .gallery-item {
+            text-align: center;
+        }
+        .gallery-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .gallery-item p {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <button class="nav-btn active" data-target="profile">Profile</button>
+        <button class="nav-btn" data-target="workout">Workout Logger</button>
+        <button class="nav-btn" data-target="dashboard">Dashboard</button>
+        <button class="nav-btn" data-target="history">History</button>
+    </div>
+
+    <section id="profile" class="content-section active">
+        <div class="profile-container">
+            <h1>My Fitness Profile</h1>
+            <div class="input-group">
+                <label for="name">Name</label>
+                <input type="text" id="name">
+            </div>
+            <div class="input-group">
+                <label for="height">Height (cm)</label>
+                <input type="number" id="height">
+            </div>
+            <div class="input-group">
+                <label for="weight">Current Weight (kg)</label>
+                <input type="number" id="weight">
+            </div>
+            <div class="input-group">
+                <label for="targetWeight">Target Weight (kg)</label>
+                <input type="number" id="targetWeight">
+            </div>
+            <div class="input-group">
+                <label for="targetDate">Target Date</label>
+                <input type="date" id="targetDate">
+            </div>
+            <button id="saveButton" class="btn" style="background-color:#007bff; color:white;">Save Profile</button>
+            <p id="bmiResult" style="text-align:center; margin-top:1rem; font-weight:bold;"></p>
+
+            <hr style="margin: 2rem 0; border: 1px solid #eee;">
+
+            <div class="input-group">
+                <label for="photoInput">Upload Progress Photo</label>
+                <input type="file" id="photoInput" accept="image/*" style="padding: .5rem; background: #f9f9f9; border-radius: 4px;">
+                <button id="uploadBtn" class="btn" style="background-color:#28a745; color:white; margin-top:1rem;">Upload Photo</button>
+            </div>
+
+            <h2>Progress Gallery</h2>
+            <div id="photo-gallery"></div>
+        </div>
+    </section>
+
+    <section id="workout" class="content-section">
+        <div class="container">
+            <h1>Workout Log</h1>
+            <form id="logForm">
+                <div class="input-group"><label for="exerciseName">Exercise Name</label><input type="text" id="exerciseName" required></div>
+                <div class="input-group"><label for="log-weight">Weight (kg)</label><input type="number" id="log-weight" required></div>
+                <div class="input-group"><label for="sets">Sets</label><input type="number" id="sets" required></div>
+                <div class="input-group"><label for="reps">Reps</label><input type="number" id="reps" required></div>
+                <button type="submit" id="addExerciseBtn" class="btn" style="background-color:#007bff; color:white;">Add Exercise</button>
+            </form>
+            <ul id="exerciseList"></ul>
+            <button id="finishWorkoutBtn" class="btn" style="background-color:#28a745; color:white; margin-top:1rem;">Finish Workout</button>
+            <p id="message" style="text-align:center; margin-top:1rem; font-weight:bold; color:#28a745;"></p>
+        </div>
+    </section>
+
+    <section id="dashboard" class="content-section">
+        <div class="container">
+            <h1>Progress Dashboard</h1>
+            <div class="summary-stats">
+                <div class="stat"><h2>Total Workouts</h2><p id="totalWorkouts">0</p></div>
+                <div class="stat"><h2>Current Weight</h2><p id="currentWeight">N/A</p></div>
+            </div>
+            <div id="progress-summary" class="card" style="margin-bottom: 2rem; text-align: center;"></div>
+            <div class="chart-container"><canvas id="weightChart"></canvas></div>
+            <div class="chart-container"><canvas id="exerciseChart"></canvas></div>
+
+            <div class="card">
+                <h2>Set a Workout Reminder</h2>
+                <div class="input-group">
+                    <label for="reminderTime">Reminder Time</label>
+                    <input type="time" id="reminderTime">
+                </div>
+                <button id="setReminderBtn" class="btn" style="background-color:#007bff; color:white;">Set Reminder</button>
+                <p id="reminderMessage" style="text-align:center; margin-top:1rem; font-weight:bold;"></p>
+            </div>
+        </div>
+    </section>
+
+    <section id="history" class="content-section">
+        <div class="container">
+            <h1>Workout History</h1>
+            <div id="historyList"></div>
+        </div>
+    </section>
+
+    <script>
+        // --- Service Worker Registration ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js').then(registration => {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                }, err => {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+            });
+        }
+
+        // --- Page Navigation ---
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const contentSections = document.querySelectorAll('.content-section');
+
+        navButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                navButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+
+                const targetId = button.getAttribute('data-target');
+                contentSections.forEach(section => {
+                    section.style.display = section.id === targetId ? 'block' : 'none';
+                });
+                
+                if (targetId === 'dashboard') {
+                    initializeDashboard();
+                } else if (targetId === 'history') {
+                    initializeHistory();
+                }
+            });
+        });
+
+        // --- Constants ---
+        const CURRENT_WORKOUT_KEY = 'currentWorkout';
+        const COMPLETED_WORKOUTS_KEY = 'completedWorkouts';
+        const WEIGHT_HISTORY_KEY = 'weightHistory';
+        const USER_TARGETS_KEY = 'userTargets';
+        const PHOTO_GALLERY_KEY = 'photoGallery';
+        const REMINDER_TIME_KEY = 'reminderTime';
+        const EXERCISE_TO_TRACK = 'Barbell Bench Press';
+
+        // --- Profile Page Logic ---
+        function initializeProfile() {
+            const saveButton = document.getElementById('saveButton');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const photoInput = document.getElementById('photoInput');
+
+            saveButton.addEventListener('click', function() {
+                const weight = parseFloat(document.getElementById('weight').value);
+                const height = parseFloat(document.getElementById('height').value);
+                const targetWeight = parseFloat(document.getElementById('targetWeight').value);
+                const targetDate = document.getElementById('targetDate').value;
+
+                if (weight > 0 && height > 0) {
+                    document.getElementById('bmiResult').textContent = `Your BMI is ${(weight / ((height/100)**2)).toFixed(2)}`;
+                    const history = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+                    const today = new Date().toISOString().split('T')[0];
+                    const lastEntry = history.length > 0 ? history[history.length - 1] : null;
+                    if (lastEntry && lastEntry.date === today) {
+                        lastEntry.weight = weight;
+                    } else {
+                        history.push({ date: today, weight: weight });
+                    }
+                    localStorage.setItem(WEIGHT_HISTORY_KEY, JSON.stringify(history));
+                }
+
+                const targets = { targetWeight: targetWeight || null, targetDate: targetDate || null };
+                localStorage.setItem(USER_TARGETS_KEY, JSON.stringify(targets));
+                alert('Profile and targets saved!');
+            });
+
+            uploadBtn.addEventListener('click', function() {
+                const file = photoInput.files[0];
+                if (!file) {
+                    alert('Please select an image first.');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const photos = JSON.parse(localStorage.getItem(PHOTO_GALLERY_KEY)) || [];
+                    const newPhoto = {
+                        date: new Date().toISOString().split('T')[0],
+                        imageDataUrl: event.target.result
+                    };
+                    photos.push(newPhoto);
+                    localStorage.setItem(PHOTO_GALLERY_KEY, JSON.stringify(photos));
+                    renderPhotoGallery();
+                    photoInput.value = '';
+                };
+                reader.readAsDataURL(file);
+            });
+
+            function renderPhotoGallery() {
+                const gallery = document.getElementById('photo-gallery');
+                const photos = JSON.parse(localStorage.getItem(PHOTO_GALLERY_KEY)) || [];
+                gallery.innerHTML = '';
+                if (photos.length === 0) {
+                    gallery.innerHTML = '<p>No photos uploaded yet.</p>';
+                    return;
+                }
+                photos.slice().reverse().forEach(photo => {
+                    const item = document.createElement('div');
+                    item.className = 'gallery-item';
+                    const img = document.createElement('img');
+                    img.src = photo.imageDataUrl;
+                    const dateP = document.createElement('p');
+                    dateP.textContent = photo.date;
+                    item.appendChild(img);
+                    item.appendChild(dateP);
+                    gallery.appendChild(item);
+                });
+            }
+
+            const history = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+            if (history.length > 0) {
+                document.getElementById('weight').value = history[history.length - 1].weight;
+            }
+            const targets = JSON.parse(localStorage.getItem(USER_TARGETS_KEY)) || {};
+            if (targets.targetWeight) {
+                document.getElementById('targetWeight').value = targets.targetWeight;
+            }
+            if (targets.targetDate) {
+                document.getElementById('targetDate').value = targets.targetDate;
+            }
+            renderPhotoGallery();
+        }
+
+        // --- Workout Logger Logic ---
+        function initializeWorkoutLogger() {
+            const logForm = document.getElementById('logForm');
+            const exerciseList = document.getElementById('exerciseList');
+            
+            const renderCurrentExercises = () => {
+                const workouts = JSON.parse(localStorage.getItem(CURRENT_WORKOUT_KEY)) || [];
+                exerciseList.innerHTML = '';
+                workouts.forEach(ex => {
+                    const li = document.createElement('li');
+                    li.textContent = `${ex.name} - ${ex.weight}kg, ${ex.sets} sets of ${ex.reps} reps`;
+                    exerciseList.appendChild(li);
+                });
+            };
+
+            logForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newExercise = {
+                    name: document.getElementById('exerciseName').value,
+                    weight: document.getElementById('log-weight').value,
+                    sets: document.getElementById('sets').value,
+                    reps: document.getElementById('reps').value
+                };
+                const workouts = JSON.parse(localStorage.getItem(CURRENT_WORKOUT_KEY)) || [];
+                workouts.push(newExercise);
+                localStorage.setItem(CURRENT_WORKOUT_KEY, JSON.stringify(workouts));
+                renderCurrentExercises();
+                logForm.reset();
+            });
+
+            document.getElementById('finishWorkoutBtn').addEventListener('click', () => {
+                const currentWorkout = JSON.parse(localStorage.getItem(CURRENT_WORKOUT_KEY)) || [];
+                if (currentWorkout.length === 0) {
+                    document.getElementById('message').textContent = 'Add some exercises first!';
+                    return;
+                }
+                const completedWorkouts = JSON.parse(localStorage.getItem(COMPLETED_WORKOUTS_KEY)) || [];
+                const finishedSession = { date: new Date().toISOString().split('T')[0], exercises: currentWorkout };
+                completedWorkouts.push(finishedSession);
+                localStorage.setItem(COMPLETED_WORKOUTS_KEY, JSON.stringify(completedWorkouts));
+                localStorage.removeItem(CURRENT_WORKOUT_KEY);
+                renderCurrentExercises();
+                document.getElementById('message').textContent = 'Workout Saved to History! Well done.';
+            });
+            
+            renderCurrentExercises();
+        }
+
+        // --- Dashboard Logic ---
+        let weightChartInstance, exerciseChartInstance;
+        function initializeDashboard() {
+            const completedWorkouts = JSON.parse(localStorage.getItem(COMPLETED_WORKOUTS_KEY)) || [];
+            const weightHistory = JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)) || [];
+            const targets = JSON.parse(localStorage.getItem(USER_TARGETS_KEY)) || {};
+
+            document.getElementById('totalWorkouts').textContent = completedWorkouts.length;
+            const currentWeight = weightHistory.length > 0 ? weightHistory[weightHistory.length - 1].weight : null;
+            document.getElementById('currentWeight').textContent = currentWeight ? `${currentWeight} kg` : 'N/A';
+
+            const progressSummaryDiv = document.getElementById('progress-summary');
+            if (currentWeight && targets.targetWeight) {
+                const weightDiff = currentWeight - targets.targetWeight;
+                let message = '';
+                if (weightDiff > 0) {
+                    message = `You are ${weightDiff.toFixed(1)} kg away from your target. Keep going!`;
+                } else if (weightDiff <= 0) {
+                    message = 'Congratulations! You\'ve reached your target weight!';
+                }
+                const startingWeight = weightHistory.length > 0 ? weightHistory[0].weight : null;
+                if (startingWeight && currentWeight < startingWeight) {
+                    message += '<br>You\'ve lost weight since you started. Great job!';
+                }
+                progressSummaryDiv.innerHTML = `<h3>Your Progress</h3><p>${message}</p>`;
+            } else {
+                progressSummaryDiv.innerHTML = '<h3>Your Progress</h3><p>Set a target weight in your profile to see your progress here.</p>';
+            }
+
+            if (weightChartInstance) weightChartInstance.destroy();
+            if (weightHistory.length > 0) {
+                weightChartInstance = new Chart(document.getElementById('weightChart').getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: weightHistory.map(e => e.date),
+                        datasets: [{ label: 'Weight (kg)', data: weightHistory.map(e => e.weight), borderColor: '#007bff', fill: false }]
+                    }
+                });
+            }
+
+            const allExercises = completedWorkouts.flatMap(session => session.exercises);
+            const exerciseData = allExercises.filter(ex => ex.name.toLowerCase() === EXERCISE_TO_TRACK.toLowerCase());
+            if (exerciseChartInstance) exerciseChartInstance.destroy();
+            if (exerciseData.length > 0) {
+                exerciseChartInstance = new Chart(document.getElementById('exerciseChart').getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: exerciseData.map((_, i) => `Instance ${i + 1}`),
+                        datasets: [{ label: `${EXERCISE_TO_TRACK} Weight (kg)`, data: exerciseData.map(e => e.weight), borderColor: '#28a745', fill: false }]
+                    }
+                });
+            }
+        }
+
+        // --- History Page Logic ---
+        function initializeHistory() {
+            const historyList = document.getElementById('historyList');
+            const completedWorkouts = JSON.parse(localStorage.getItem(COMPLETED_WORKOUTS_KEY)) || [];
+            historyList.innerHTML = '';
+            if (completedWorkouts.length === 0) {
+                historyList.innerHTML = '<p>No completed workouts yet. Finish a workout to see it here!</p>';
+                return;
+            }
+            completedWorkouts.slice().reverse().forEach(session => {
+                const sessionDiv = document.createElement('div');
+                sessionDiv.className = 'card';
+                const dateH3 = document.createElement('h3');
+                dateH3.textContent = `Workout on: ${session.date}`;
+                sessionDiv.appendChild(dateH3);
+                const exerciseUl = document.createElement('ul');
+                exerciseUl.style.listStylePosition = 'inside';
+                session.exercises.forEach(ex => {
+                    const li = document.createElement('li');
+                    li.textContent = `${ex.name} - ${ex.weight}kg, ${ex.sets} sets of ${ex.reps} reps`;
+                    exerciseUl.appendChild(li);
+                });
+                sessionDiv.appendChild(exerciseUl);
+                historyList.appendChild(sessionDiv);
+            });
+        }
+
+        // --- Reminder Logic ---
+        function initializeReminders() {
+            const reminderTimeInput = document.getElementById('reminderTime');
+            const setReminderBtn = document.getElementById('setReminderBtn');
+            const reminderMessage = document.getElementById('reminderMessage');
+
+            const savedTime = localStorage.getItem(REMINDER_TIME_KEY);
+            if (savedTime) {
+                reminderTimeInput.value = savedTime;
+            }
+
+            setReminderBtn.addEventListener('click', () => {
+                const time = reminderTimeInput.value;
+                if (time) {
+                    localStorage.setItem(REMINDER_TIME_KEY, time);
+                    reminderMessage.textContent = `Reminder set for ${time}.`;
+                } else {
+                    localStorage.removeItem(REMINDER_TIME_KEY);
+                    reminderMessage.textContent = 'Reminder cleared.';
+                }
+            });
+        }
+
+        function checkReminder() {
+            const savedTime = localStorage.getItem(REMINDER_TIME_KEY);
+            if (savedTime) {
+                const now = new Date();
+                const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                if (currentTime === savedTime) {
+                    // To prevent multiple alerts for the same minute, we can use a flag
+                    const lastAlertDate = sessionStorage.getItem('lastAlertDate');
+                    const today = new Date().toISOString().split('T')[0];
+                    if (lastAlertDate !== today + savedTime) {
+                        alert("It's time for your workout!");
+                        sessionStorage.setItem('lastAlertDate', today + savedTime);
+                    }
+                }
+            }
+        }
+
+        // --- Initial Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeProfile();
+            initializeWorkoutLogger();
+            initializeReminders();
+            setInterval(checkReminder, 60000); // Check every minute
+
+            document.querySelector('.nav-btn[data-target="profile"]').click();
+        });
+    </script>
+
+</body>
+</html>
